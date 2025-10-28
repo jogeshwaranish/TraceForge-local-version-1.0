@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:flutter/material.dart';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -41,7 +43,94 @@ class MyApp extends StatelessWidget {
         // tested with just a hot reload.
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.red),
       ),
-      home: const traceforgehome(title: 'Welcome to TraceForge'),
+      home: _traceforgehome()
+    );
+  }
+}
+
+class _traceforgehome extends StatelessWidget {
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.green,
+        title: const Text("TraceForge"),
+      ),
+      body: Center(
+        child: Column(
+          children: [
+            Text("Welcome to TraceForge!", style:TextStyle(fontSize: 20),),
+            DropdownMenuExample()
+          ],
+        )
+      ),
+    );
+  }
+}
+class DropdownMenuExample extends StatefulWidget {
+  const DropdownMenuExample({super.key});
+
+  @override
+  State<DropdownMenuExample> createState() => _DropdownMenuExampleState();
+}
+
+
+Future<List<String>> _returnmylist() async {
+  final dir = Directory("/home/anishbellamkonda/Downloads");
+  List<String> files = [];
+  await for (var entity in dir.list(recursive: true)) {
+    if (entity.path.contains("/.git/")) {
+      files.add(entity.path);
+    }
+  }
+  return files;
+}
+
+Future<void> myFunction() async {
+  List<String> myList = await _returnmylist();
+  print(myList);
+}
+
+
+
+typedef MenuEntry = DropdownMenuEntry<String>;
+class _DropdownMenuExampleState extends State<DropdownMenuExample> {
+  List<String> list = [];
+  List<MenuEntry> menuEntries = [];
+  String? dropdownValue;
+
+  @override
+  void initState() {
+    super.initState();
+    loadData();
+  }
+
+  Future<void> loadData() async {
+    list = await _returnmylist(); // <-- Await async function
+    menuEntries = list
+        .map((name) => MenuEntry(value: name, label: name))
+        .toList();
+
+    setState(() {
+      dropdownValue = list.first;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (list.isEmpty) {
+      return Center(child: CircularProgressIndicator());
+    }
+
+    return DropdownMenu<String>(
+      initialSelection: dropdownValue,
+      onSelected: (String? value) {
+        setState(() {
+          dropdownValue = value!;
+        });
+      },
+      dropdownMenuEntries: menuEntries,
     );
   }
 }
