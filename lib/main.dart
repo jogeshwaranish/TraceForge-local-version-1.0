@@ -13,6 +13,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      debugShowCheckedModeBanner: false,
       title: 'Flutter Demo',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.red),
@@ -34,14 +35,21 @@ class _traceforgehome extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.green,
         title: const Text("TraceForge"),
+        actions: <Widget>[
+          IconButton(icon: const Icon(Icons.settings), onPressed: () {}),
+          IconButton(onPressed: () {}, icon: const Icon(Icons.account_circle)),
+        ],
       ),
       body: SingleChildScrollView(
-        child: Column(
-          children: [
-            Text("Welcome to TraceForge!", style: TextStyle(fontSize: 20)),
-            DropdownMenuExample(),
-            const ButtonWidget(),
-          ],
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text("Welcome to TraceForge!", style: TextStyle(fontSize: 20)),
+              DropdownMenuExample(),
+              const ButtonWidget(),
+            ],
+          ),
         ),
       ),
     );
