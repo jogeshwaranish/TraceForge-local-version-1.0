@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
+String file_path = "";
+
 Future<void> main() async {
   runApp(const MyApp());
 }
@@ -14,9 +16,20 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Flutter Demo',
+      title: 'TraceForge',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.red),
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: const Color(0xFF0a0e27),
+        colorScheme: ColorScheme.dark(
+          primary: const Color(0xFF00ff41),
+          secondary: const Color(0xFF00d4ff),
+          surface: const Color(0xFF1a1f3a),
+          background: const Color(0xFF0a0e27),
+        ),
+        textTheme: const TextTheme(
+          bodyLarge: TextStyle(color: Color(0xFF00ff41)),
+          bodyMedium: TextStyle(color: Color(0xFFa0a0a0)),
+        ),
       ),
       home: _traceforgehome(),
     );
@@ -33,22 +46,86 @@ class _traceforgehome extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.green,
-        title: const Text("TraceForge"),
+        backgroundColor: const Color(0xFF1a1f3a),
+        elevation: 0,
+        title: Row(
+          children: [
+            const Icon(Icons.security, color: Color(0xFF00ff41), size: 28),
+            const SizedBox(width: 10),
+            const Text(
+              "TraceForge",
+              style: TextStyle(
+                color: Color(0xFF00ff41),
+                fontWeight: FontWeight.bold,
+                letterSpacing: 2,
+              ),
+            ),
+          ],
+        ),
         actions: <Widget>[
-          IconButton(icon: const Icon(Icons.settings), onPressed: () {}),
-          IconButton(onPressed: () {}, icon: const Icon(Icons.account_circle)),
+          IconButton(
+            icon: const Icon(Icons.settings, color: Color(0xFF00d4ff)),
+            onPressed: () {},
+          ),
+          IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.account_circle, color: Color(0xFF00d4ff)),
+          ),
         ],
       ),
-      body: SingleChildScrollView(
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text("Welcome to TraceForge!", style: TextStyle(fontSize: 20)),
-              DropdownMenuExample(),
-              const ButtonWidget(),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              const Color(0xFF0a0e27),
+              const Color(0xFF1a1f3a),
+              const Color(0xFF0a0e27),
             ],
+          ),
+        ),
+        child: SingleChildScrollView(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(20.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const SizedBox(height: 40),
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: const Color(0xFF00ff41),
+                        width: 2,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF00ff41).withOpacity(0.3),
+                          blurRadius: 20,
+                          spreadRadius: 1,
+                        ),
+                      ],
+                    ),
+                    child: const Text(
+                      "[ SECURE DOCUMENTATION SYSTEM ]",
+                      style: TextStyle(
+                        fontSize: 22,
+                        color: Color(0xFF00ff41),
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 50),
+                  DropdownMenuExample(),
+                  const SizedBox(height: 30),
+                  const ButtonWidget(),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -73,8 +150,10 @@ class _ButtonWidgetState extends State<ButtonWidget> {
     });
 
     try {
-      var response = await http.get(
+      var response = await http.post(
         Uri.parse('http://localhost:8080/getMarkDown/'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'path': file_path}),
       );
       setState(() {
         documentation = response.body;
@@ -96,17 +175,74 @@ class _ButtonWidgetState extends State<ButtonWidget> {
       padding: const EdgeInsets.all(20.0),
       child: Column(
         children: [
-          ElevatedButton(
-            style: ButtonStyle(
-              foregroundColor: MaterialStateProperty.all<Color>(Colors.green),
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF00ff41).withOpacity(0.5),
+                  blurRadius: 15,
+                  spreadRadius: 1,
+                ),
+              ],
             ),
-            onPressed: fetchDocumentation,
-            child: const Text("Make Documenation"),
+            child: ElevatedButton(
+              style: ButtonStyle(
+                backgroundColor: MaterialStateProperty.all<Color>(
+                  const Color(0xFF1a1f3a),
+                ),
+                foregroundColor: MaterialStateProperty.all<Color>(
+                  const Color(0xFF00ff41),
+                ),
+                padding: MaterialStateProperty.all<EdgeInsetsGeometry>(
+                  const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
+                ),
+                shape: MaterialStateProperty.all<RoundedRectangleBorder>(
+                  RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    side: const BorderSide(color: Color(0xFF00ff41), width: 2),
+                  ),
+                ),
+              ),
+              onPressed: fetchDocumentation,
+              child: const Text(
+                "⚡ GENERATE DOCUMENTATION",
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
           ),
+          const SizedBox(height: 20),
           if (isLoading)
-            const CircularProgressIndicator()
-          else
-            Text(documentation),
+            Column(
+              children: [
+                const CircularProgressIndicator(color: Color(0xFF00ff41)),
+                const SizedBox(height: 10),
+                const Text(
+                  "Processing...",
+                  style: TextStyle(color: Color(0xFF00d4ff)),
+                ),
+              ],
+            )
+          else if (documentation.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.all(15),
+              margin: const EdgeInsets.only(top: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1a1f3a),
+                border: Border.all(color: const Color(0xFF00d4ff), width: 1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                documentation,
+                style: const TextStyle(
+                  color: Color(0xFFa0a0a0),
+                  fontFamily: 'monospace',
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -126,8 +262,9 @@ Future<List<String>> _returnmylist() async {
   var dirlist = dir.list(recursive: true);
   await for (var dire in dirlist) {
     if (dire.path.endsWith(".git")) {
-      files.add(dire.path);
-      if (files.length >= 15) break; // Stop after 15 entries
+      String parentpath = Directory(dire.path).parent.path;
+      files.add(parentpath);
+      if (files.length >= 15) break;
     }
   }
   return files;
@@ -162,17 +299,50 @@ class _DropdownMenuExampleState extends State<DropdownMenuExample> {
   @override
   Widget build(BuildContext context) {
     if (list.isEmpty) {
-      return Center(child: CircularProgressIndicator());
+      return const Center(
+        child: CircularProgressIndicator(color: Color(0xFF00ff41)),
+      );
     }
 
-    return DropdownMenu<String>(
-      initialSelection: dropdownValue,
-      onSelected: (String? value) {
-        setState(() {
-          dropdownValue = value!;
-        });
-      },
-      dropdownMenuEntries: menuEntries,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1a1f3a),
+        border: Border.all(color: const Color(0xFF00d4ff), width: 2),
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF00d4ff).withOpacity(0.3),
+            blurRadius: 15,
+            spreadRadius: 1,
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.folder_open, color: Color(0xFF00d4ff), size: 20),
+          const SizedBox(width: 10),
+          DropdownMenu<String>(
+            initialSelection: dropdownValue,
+            onSelected: (String? value) {
+              setState(() {
+                dropdownValue = value!;
+                file_path = value;
+              });
+            },
+            dropdownMenuEntries: menuEntries,
+            textStyle: const TextStyle(
+              color: Color(0xFF00ff41),
+              fontFamily: 'monospace',
+            ),
+            inputDecorationTheme: const InputDecorationTheme(
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.zero,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
