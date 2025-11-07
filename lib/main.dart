@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'dart:convert';
 
 String file_path = "";
@@ -31,7 +32,8 @@ class MyApp extends StatelessWidget {
           bodyMedium: TextStyle(color: Color(0xFFa0a0a0)),
         ),
       ),
-      home: _traceforgehome(),
+      home: _TraceForgeHome(),
+      routes: {'/makeDocumentation': (context) => _traceforgemakedocs()},
     );
   }
 }
@@ -41,7 +43,15 @@ String createDocumentation() {
   return request.toString();
 }
 
-class _traceforgehome extends StatelessWidget {
+class _TraceForgeHome extends StatefulWidget {
+  const _TraceForgeHome({Key? key}) : super(key: key);
+
+  @override
+  _HomeState createState() => _HomeState();
+}
+
+class _HomeState extends State<_TraceForgeHome> {
+  @override
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -54,6 +64,79 @@ class _traceforgehome extends StatelessWidget {
             const SizedBox(width: 10),
             const Text(
               "TraceForge",
+              style: TextStyle(
+                color: Color(0xFF00ff41),
+                fontWeight: FontWeight.bold,
+                letterSpacing: 2,
+              ),
+            ),
+            const SizedBox(width: 300),
+            const Text(
+              "Home",
+              style: TextStyle(
+                color: Color(0xFF00ff41),
+                fontWeight: FontWeight.bold,
+                letterSpacing: 2,
+              ),
+            ),
+            const SizedBox(width: 50),
+            const Text(
+              "Make Documentation",
+              style: TextStyle(
+                color: Color(0xFF00ff41),
+                fontWeight: FontWeight.bold,
+                letterSpacing: 2,
+              ),
+            ),
+          ],
+        ),
+        actions: <Widget>[
+          IconButton(
+            icon: const Icon(Icons.settings, color: Color(0xFF00d4ff)),
+            onPressed: () {},
+          ),
+          IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.account_circle, color: Color(0xFF00d4ff)),
+          ),
+        ],
+      ),
+      body: Container(),
+    );
+  }
+}
+
+class _traceforgemakedocs extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF1a1f3a),
+        elevation: 0,
+        title: Row(
+          children: [
+            const Icon(Icons.security, color: Color(0xFF00ff41), size: 28),
+            const SizedBox(width: 10),
+            const Text(
+              "TraceForge",
+              style: TextStyle(
+                color: Color(0xFF00ff41),
+                fontWeight: FontWeight.bold,
+                letterSpacing: 2,
+              ),
+            ),
+            const SizedBox(width: 300),
+            const Text(
+              "Home",
+              style: TextStyle(
+                color: Color(0xFF00ff41),
+                fontWeight: FontWeight.bold,
+                letterSpacing: 2,
+              ),
+            ),
+            const SizedBox(width: 50),
+            const Text(
+              "Make Documentation",
               style: TextStyle(
                 color: Color(0xFF00ff41),
                 fontWeight: FontWeight.bold,
@@ -143,10 +226,12 @@ class ButtonWidget extends StatefulWidget {
 class _ButtonWidgetState extends State<ButtonWidget> {
   String documentation = "";
   bool isLoading = false;
+  String saveMessage = ""; // Add status message
 
   Future<void> fetchDocumentation() async {
     setState(() {
       isLoading = true;
+      saveMessage = ""; // Clear previous messages
     });
 
     try {
@@ -160,11 +245,36 @@ class _ButtonWidgetState extends State<ButtonWidget> {
       });
     } catch (e) {
       setState(() {
-        documentation = "Error";
+        documentation = "Error: $e";
       });
     } finally {
       setState(() {
         isLoading = false;
+      });
+    }
+  }
+
+  Future<String> get _localPath async {
+    final directory = await getApplicationDocumentsDirectory();
+    return directory.path;
+  }
+
+  Future<File> get _localFile async {
+    final path = await _localPath;
+    return File('$path/markdown.md');
+  }
+
+  Future<void> writeDocumentation() async {
+    try {
+      final file = await _localFile;
+      await file.writeAsString(documentation);
+      setState(() {
+        saveMessage = "✓ Documentation saved successfully!";
+        print(file.path);
+      });
+    } catch (e) {
+      setState(() {
+        saveMessage = "✗ Error saving file: $e";
       });
     }
   }
@@ -243,6 +353,63 @@ class _ButtonWidgetState extends State<ButtonWidget> {
                 ),
               ),
             ),
+          if (documentation.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF00d4ff).withOpacity(0.5),
+                    blurRadius: 15,
+                    spreadRadius: 1,
+                  ),
+                ],
+              ),
+              child: ElevatedButton(
+                style: ButtonStyle(
+                  backgroundColor: MaterialStateProperty.all<Color>(
+                    const Color(0xFF1a1f3a),
+                  ),
+                  foregroundColor: MaterialStateProperty.all<Color>(
+                    const Color(0xFF00d4ff),
+                  ),
+                  padding: MaterialStateProperty.all<EdgeInsetsGeometry>(
+                    const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
+                  ),
+                  shape: MaterialStateProperty.all<RoundedRectangleBorder>(
+                    RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      side: const BorderSide(
+                        color: Color(0xFF00d4ff),
+                        width: 2,
+                      ),
+                    ),
+                  ),
+                ),
+                onPressed: writeDocumentation, // Now properly async
+                child: const Text(
+                  "💾 SAVE DOCUMENTATION",
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (saveMessage.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              saveMessage,
+              style: TextStyle(
+                color: saveMessage.startsWith('✓')
+                    ? const Color(0xFF00ff41)
+                    : Colors.red,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
         ],
       ),
     );
