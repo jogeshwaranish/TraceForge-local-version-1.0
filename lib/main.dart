@@ -71,21 +71,45 @@ class _HomeState extends State<_TraceForgeHome> {
               ),
             ),
             const SizedBox(width: 300),
-            const Text(
-              "Home",
-              style: TextStyle(
-                color: Color(0xFF00ff41),
-                fontWeight: FontWeight.bold,
-                letterSpacing: 2,
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (context) => _TraceForgeHome(),
+                  ),
+                );
+              },
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFF00ff41),
+              ),
+              child: const Text(
+                "Home",
+                style: TextStyle(
+                  color: Color(0xFF00ff41),
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 2,
+                ),
               ),
             ),
             const SizedBox(width: 50),
-            const Text(
-              "Make Documentation",
-              style: TextStyle(
-                color: Color(0xFF00ff41),
-                fontWeight: FontWeight.bold,
-                letterSpacing: 2,
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (context) => _traceforgemakedocs(),
+                  ),
+                );
+              },
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFF00ff41),
+              ),
+              child: const Text(
+                "Make Documentation",
+                style: TextStyle(
+                  color: Color(0xFF00ff41),
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 2,
+                ),
               ),
             ),
           ],
