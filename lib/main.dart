@@ -50,12 +50,22 @@ class _TraceForgeHome extends StatefulWidget {
   _HomeState createState() => _HomeState();
 }
 
-class _HomeState extends State<_TraceForgeHome> {
+//Persistent app bar code
+class _MainAppBar extends StatefulWidget {
+  final Widget body;
+
+  _MainAppBar({Key? key, required this.body}) : super(key: key);
+
   @override
+  _MainAppBarState createState() => _MainAppBarState();
+}
+
+class _MainAppBarState extends State<_MainAppBar> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: const Color(0xFF1a1f3a),
         elevation: 0,
         title: Row(
@@ -125,61 +135,23 @@ class _HomeState extends State<_TraceForgeHome> {
           ),
         ],
       ),
-      body: Container(),
+      body: widget.body,
     );
+  }
+}
+
+class _HomeState extends State<_TraceForgeHome> {
+  @override
+  @override
+  Widget build(BuildContext context) {
+    return _MainAppBar(body: Container());
   }
 }
 
 class _traceforgemakedocs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF1a1f3a),
-        elevation: 0,
-        title: Row(
-          children: [
-            const Icon(Icons.security, color: Color(0xFF00ff41), size: 28),
-            const SizedBox(width: 10),
-            const Text(
-              "TraceForge",
-              style: TextStyle(
-                color: Color(0xFF00ff41),
-                fontWeight: FontWeight.bold,
-                letterSpacing: 2,
-              ),
-            ),
-            const SizedBox(width: 300),
-            const Text(
-              "Home",
-              style: TextStyle(
-                color: Color(0xFF00ff41),
-                fontWeight: FontWeight.bold,
-                letterSpacing: 2,
-              ),
-            ),
-            const SizedBox(width: 50),
-            const Text(
-              "Make Documentation",
-              style: TextStyle(
-                color: Color(0xFF00ff41),
-                fontWeight: FontWeight.bold,
-                letterSpacing: 2,
-              ),
-            ),
-          ],
-        ),
-        actions: <Widget>[
-          IconButton(
-            icon: const Icon(Icons.settings, color: Color(0xFF00d4ff)),
-            onPressed: () {},
-          ),
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.account_circle, color: Color(0xFF00d4ff)),
-          ),
-        ],
-      ),
+    return _MainAppBar(
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
