@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'package:open_file/open_file.dart';
 import 'package:path_provider/path_provider.dart';
 import 'dart:convert';
 
@@ -36,11 +37,6 @@ class MyApp extends StatelessWidget {
       routes: {'/makeDocumentation': (context) => _traceforgemakedocs()},
     );
   }
-}
-
-String createDocumentation() {
-  var request = http.get(Uri.parse('http://localhost:8080/getMarkDown/'));
-  return request.toString();
 }
 
 class _TraceForgeHome extends StatefulWidget {
@@ -141,10 +137,228 @@ class _MainAppBarState extends State<_MainAppBar> {
 }
 
 class _HomeState extends State<_TraceForgeHome> {
-  @override
+  bool isLoading = false;
+  String list_of_md = "";
+
+  Future<void> fetchMDs() async {
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      var GetListRequest = await http.get(
+        Uri.parse('http://localhost:8080/getList'),
+      );
+
+      String body = GetListRequest.body
+          .replaceAll("[", "")
+          .replaceAll("]", "")
+          .trim();
+
+      // Format as newline-separated string for storage
+      List<String> docs = body.isEmpty
+          ? []
+          : body.split(",").map((s) => s.trim()).toList();
+
+      setState(() {
+        list_of_md = docs.join("\n");
+      });
+    } catch (exception) {
+      setState(() {
+        list_of_md = "Error: $exception";
+      });
+    } finally {
+      setState(() {
+        isLoading = false;
+      });
+    }
+  }
+
+  // Convert stored string → List<String>
+  List<String> get parsedDocs {
+    if (list_of_md.trim().isEmpty) return [];
+    return list_of_md
+        .split("\n")
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+  }
+
+  Future<void> _openDocumentation(String docpath) async {
+    print("Opening documentation: $docpath");
+    final result = await OpenFile.open(docpath);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return _MainAppBar(body: Container());
+    return _MainAppBar(
+      body: isLoading
+          ? const Center(
+              child: CircularProgressIndicator(color: Color(0xFF00ff41)),
+            )
+          : Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFF0a0e27),
+                    Color(0xFF1a1f3a),
+                    Color(0xFF0a0e27),
+                  ],
+                ),
+              ),
+              child: SingleChildScrollView(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20.0),
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 40),
+
+                        /// FETCH BUTTON
+                        ElevatedButton(
+                          onPressed: fetchMDs,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF1a1f3a),
+                            foregroundColor: const Color(0xFF00ff41),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 35,
+                              vertical: 15,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              side: const BorderSide(
+                                color: Color(0xFF00ff41),
+                                width: 2,
+                              ),
+                            ),
+                          ),
+                          child: const Text(
+                            'Fetch Documentation Files',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.3,
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 35),
+
+                        /// LIST OF DOCS AREA
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1a1f3a),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: const Color(0xFF00d4ff),
+                              width: 2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF00d4ff).withOpacity(0.4),
+                                blurRadius: 25,
+                                spreadRadius: 1,
+                              ),
+                            ],
+                          ),
+                          child: parsedDocs.isEmpty
+                              ? const Text(
+                                  "No documentation files found.",
+                                  style: TextStyle(
+                                    color: Color(0xFFa0a0a0),
+                                    fontSize: 16,
+                                  ),
+                                )
+                              : Column(
+                                  children: parsedDocs.map((docName) {
+                                    return Container(
+                                      margin: const EdgeInsets.symmetric(
+                                        vertical: 8,
+                                      ),
+                                      padding: const EdgeInsets.all(15),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF0a0e27),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: const Color(0xFF00ff41),
+                                          width: 1.5,
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: const Color(
+                                              0xFF00ff41,
+                                            ).withOpacity(0.3),
+                                            blurRadius: 12,
+                                          ),
+                                        ],
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          // file name text
+                                          Text(
+                                            docName,
+                                            style: const TextStyle(
+                                              color: Color(0xFF00ff41),
+                                              fontSize: 16,
+                                              letterSpacing: 1.2,
+                                              fontFamily: 'monospace',
+                                            ),
+                                          ),
+
+                                          // OPEN button
+                                          ElevatedButton(
+                                            onPressed: () {
+                                              _openDocumentation(docName);
+                                            },
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: const Color(
+                                                0xFF1a1f3a,
+                                              ),
+                                              foregroundColor: const Color(
+                                                0xFF00d4ff,
+                                              ),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 20,
+                                                    vertical: 10,
+                                                  ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                                side: const BorderSide(
+                                                  color: Color(0xFF00d4ff),
+                                                  width: 1.5,
+                                                ),
+                                              ),
+                                            ),
+                                            child: const Text(
+                                              "OPEN",
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                letterSpacing: 1.2,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                        ),
+
+                        const SizedBox(height: 50),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+    );
   }
 }
 
@@ -232,7 +446,7 @@ class _ButtonWidgetState extends State<ButtonWidget> {
 
     try {
       var response = await http.post(
-        Uri.parse('http://localhost:8080/getMarkDown/'),
+        Uri.parse('http://localhost:8080/generateMarkDown/'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'path': file_path}),
       );
