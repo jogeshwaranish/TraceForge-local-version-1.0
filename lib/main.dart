@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:http/http.dart' as http;
@@ -39,11 +41,105 @@ class MyApp extends StatelessWidget {
   }
 }
 
+// Model class to store repo documentation info
+class RepoDoc {
+  final int id;
+  final String repoName;
+  final String filePath;
+
+  RepoDoc({required this.id, required this.repoName, required this.filePath});
+
+  factory RepoDoc.fromJson(Map<String, dynamic> json) {
+    return RepoDoc(
+      id: json['id'],
+      repoName: json['repoName'],
+      filePath: json['file_path'],
+    );
+  }
+}
+
 class _TraceForgeHome extends StatefulWidget {
   const _TraceForgeHome({Key? key}) : super(key: key);
 
   @override
   _HomeState createState() => _HomeState();
+}
+
+class _TraceForgeDocs extends StatefulWidget {
+  final int id;
+
+  const _TraceForgeDocs(this.id, {Key? key}) : super(key: key);
+
+  @override
+  _TraceForgeDocsState createState() => _TraceForgeDocsState();
+}
+
+class _TraceForgeDocsState extends State<_TraceForgeDocs> {
+  bool isLoading = false;
+  String documentation = "";
+  bool errorOccurred = false;
+
+  @override
+  void initState() {
+    super.initState();
+    fetchMDText();
+  }
+
+  Future<void> fetchMDText() async {
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      var response = await http.post(
+        Uri.parse('http://localhost:8080/getMarkDown'),
+        headers: {
+          'Content-Type': 'application/json',
+          'identity': widget.id.toString(),
+        }, // <-- FIXED
+      );
+
+      if (response.statusCode == 200) {
+        setState(() {
+          documentation = response.body;
+          errorOccurred = false;
+        });
+      } else {
+        throw Exception('Failed to load documentation');
+      }
+    } catch (exception) {
+      setState(() {
+        documentation = "Error fetching documentation.";
+        errorOccurred = true;
+      });
+    } finally {
+      setState(() {
+        isLoading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _MainAppBar(
+      body: Container(
+        padding: const EdgeInsets.all(20),
+        child: isLoading
+            ? const Center(
+                child: CircularProgressIndicator(color: Color(0xFF00ff41)),
+              )
+            : SingleChildScrollView(
+                child: Text(
+                  documentation,
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    color: Color(0xFFa0a0a0),
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
 }
 
 //Persistent app bar code
@@ -138,7 +234,8 @@ class _MainAppBarState extends State<_MainAppBar> {
 
 class _HomeState extends State<_TraceForgeHome> {
   bool isLoading = false;
-  String list_of_md = "";
+  List<RepoDoc> repoDocs = [];
+  bool errorOccurred = false;
 
   Future<void> fetchMDs() async {
     setState(() {
@@ -150,38 +247,30 @@ class _HomeState extends State<_TraceForgeHome> {
         Uri.parse('http://localhost:8080/getList'),
       );
 
-      String body = GetListRequest.body
-          .replaceAll("[", "")
-          .replaceAll("]", "")
-          .trim();
+      if (GetListRequest.statusCode == 200) {
+        // Parse JSON array response
+        List<dynamic> jsonResponse = jsonDecode(GetListRequest.body);
 
-      // Format as newline-separated string for storage
-      List<String> docs = body.isEmpty
-          ? []
-          : body.split(",").map((s) => s.trim()).toList();
-
-      setState(() {
-        list_of_md = docs.join("\n");
-      });
+        setState(() {
+          repoDocs = jsonResponse
+              .map((json) => RepoDoc.fromJson(json))
+              .toList();
+          errorOccurred = false;
+        });
+      } else {
+        throw Exception('Failed to load documentation');
+      }
     } catch (exception) {
       setState(() {
-        list_of_md = "Error: $exception";
+        repoDocs = [];
+        errorOccurred = true;
       });
+      print("Error fetching documentation: $exception");
     } finally {
       setState(() {
         isLoading = false;
       });
     }
-  }
-
-  // Convert stored string → List<String>
-  List<String> get parsedDocs {
-    if (list_of_md.trim().isEmpty) return [];
-    return list_of_md
-        .split("\n")
-        .map((e) => e.trim())
-        .where((e) => e.isNotEmpty)
-        .toList();
   }
 
   Future<void> _openDocumentation(String docpath) async {
@@ -264,7 +353,15 @@ class _HomeState extends State<_TraceForgeHome> {
                               ),
                             ],
                           ),
-                          child: parsedDocs.isEmpty
+                          child: errorOccurred
+                              ? const Text(
+                                  "Error: Not able to fetch documentation files.",
+                                  style: TextStyle(
+                                    color: Colors.red,
+                                    fontSize: 16,
+                                  ),
+                                )
+                              : repoDocs.isEmpty
                               ? const Text(
                                   "No documentation files found.",
                                   style: TextStyle(
@@ -273,7 +370,7 @@ class _HomeState extends State<_TraceForgeHome> {
                                   ),
                                 )
                               : Column(
-                                  children: parsedDocs.map((docName) {
+                                  children: repoDocs.map((doc) {
                                     return Container(
                                       margin: const EdgeInsets.symmetric(
                                         vertical: 8,
@@ -299,21 +396,36 @@ class _HomeState extends State<_TraceForgeHome> {
                                         mainAxisAlignment:
                                             MainAxisAlignment.spaceBetween,
                                         children: [
-                                          // file name text
-                                          Text(
-                                            docName,
-                                            style: const TextStyle(
-                                              color: Color(0xFF00ff41),
-                                              fontSize: 16,
-                                              letterSpacing: 1.2,
-                                              fontFamily: 'monospace',
+                                          // Repo info column
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  doc.repoName,
+                                                  style: const TextStyle(
+                                                    color: Color(0xFF00ff41),
+                                                    fontSize: 16,
+                                                    letterSpacing: 1.2,
+                                                    fontWeight: FontWeight.bold,
+                                                    fontFamily: 'monospace',
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 5),
+                                              ],
                                             ),
                                           ),
 
                                           // OPEN button
                                           ElevatedButton(
                                             onPressed: () {
-                                              _openDocumentation(docName);
+                                              Navigator.of(context).push(
+                                                MaterialPageRoute<void>(
+                                                  builder: (context) =>
+                                                      _TraceForgeDocs(doc.id),
+                                                ),
+                                              );
                                             },
                                             style: ElevatedButton.styleFrom(
                                               backgroundColor: const Color(
@@ -436,12 +548,12 @@ class ButtonWidget extends StatefulWidget {
 class _ButtonWidgetState extends State<ButtonWidget> {
   String documentation = "";
   bool isLoading = false;
-  String saveMessage = ""; // Add status message
+  String saveMessage = "";
 
   Future<void> fetchDocumentation() async {
     setState(() {
       isLoading = true;
-      saveMessage = ""; // Clear previous messages
+      saveMessage = "";
     });
 
     try {
@@ -597,7 +709,7 @@ class _ButtonWidgetState extends State<ButtonWidget> {
                     ),
                   ),
                 ),
-                onPressed: writeDocumentation, // Now properly async
+                onPressed: writeDocumentation,
                 child: const Text(
                   "💾 SAVE DOCUMENTATION",
                   style: TextStyle(
