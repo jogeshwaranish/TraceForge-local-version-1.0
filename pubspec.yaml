@@ -40,6 +40,8 @@ dependencies:
   path_provider: ^2.1.5
   open_file: ^3.3.2
   flutter_markdown: ^0.7.3
+  file_picker: ^8.0.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
