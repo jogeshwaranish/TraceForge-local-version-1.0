@@ -54,5 +54,5 @@ You plan to publish the backend separately on GitHub. Once it is available:
 - Publish the backend repository and link it here.
 - Add authentication/authorization once the backend is ready for multi-user deployments.
 - Expand testing (widget + integration) before tagging the GitHub release.
-# traceforge
+
 
